@@ -11,21 +11,661 @@ body {
   line-height: 1.5;
   color: #1f2933;
   background: #f5f7fa;
+  isolation: isolate;
+}
+
+.page-background {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.page-background svg {
+  width: min(86vw, 820px);
+  max-height: 82vh;
+  opacity: 0.13;
 }
 
 main {
-  max-width: 720px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 24px 16px;
 }
 
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.title-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
 h1 {
-  margin: 0 0 4px;
-  font-size: 2rem;
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  font-weight: 800;
   color: #12355b;
+  text-shadow: 2px 2px 3px rgba(18, 53, 91, 0.25);
+  white-space: nowrap;
+}
+
+.bird-reminder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reminder-bird {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+}
+
+.bird-celebration .reminder-bird {
+  animation: bird-cheer 700ms ease-in-out 2;
+}
+
+@keyframes bird-cheer {
+  50% {
+    transform: translateY(-7px) rotate(-8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bird-celebration .reminder-bird {
+    animation: none;
+  }
+
+  .achievement-popup.is-visible {
+    animation: none;
+  }
+}
+
+.bird-reminder p {
+  max-width: 190px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px solid #7bb9cf;
+  border-radius: 14px;
+  color: #164b69;
+  background: #d7eff6;
+  font-size: inherit;
+  font-weight: 700;
+}
+
+.achievement-popup {
+  position: fixed;
+  z-index: 100;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: 56px 112px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  width: min(520px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 3px solid #e0a800;
+  border-radius: 16px;
+  color: #6b4c00;
+  background: #fff3c4;
+  box-shadow: 0 8px 28px rgba(31, 41, 51, 0.25);
+  transform: translate(-50%, -50%);
+}
+
+.achievement-popup[hidden] {
+  display: none;
+}
+
+.achievement-popup.is-visible {
+  animation: achievement-pop 350ms ease-out;
+}
+
+.achievement-bird {
+  width: 52px;
+  height: 52px;
+}
+
+.achievement-thumbs {
+  font-size: 6rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.achievement-popup p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.achievement-popup button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px;
+  color: #6b4c00;
+  background: transparent;
+  font-size: 1.5rem;
+}
+
+.achievement-popup button:hover,
+.achievement-popup button:focus-visible {
+  color: #ffffff;
+  background: #8c6710;
+}
+
+@keyframes achievement-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.notification-button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #47749a;
+  background: #47749a;
+  white-space: nowrap;
+}
+
+.notification-button:hover,
+.notification-button:focus-visible {
+  background: #315a7a;
+}
+
+.points-card {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 6px 12px;
+  border: 2px solid #e0a800;
+  border-radius: 999px;
+  color: #6b4c00;
+  background: #fff3c4;
+  font-weight: 700;
+}
+
+.points-card span {
+  margin-left: 4px;
+  font-size: inherit;
 }
 
 .tagline {
   margin: 0 0 24px;
   color: #52606d;
+}
+
+form {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 28px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #e7edf4;
+  box-shadow: 0 2px 10px rgba(31, 41, 51, 0.08);
+}
+
+.task-layout {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+
+.page-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(216, 227, 239, 0.96);
+  box-shadow: 0 2px 10px rgba(31, 41, 51, 0.08);
+}
+
+.page-navigation button {
+  flex: 1 1 120px;
+  min-height: 44px;
+  color: #12355b;
+  background: #c6d5e4;
+  border: 1px solid #9fb3c8;
+}
+
+.page-navigation button[aria-pressed="true"] {
+  color: #ffffff;
+  background: #12355b;
+}
+
+.task-filter {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(216, 227, 239, 0.96);
+  box-shadow: 0 2px 10px rgba(31, 41, 51, 0.08);
+}
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-group h2 {
+  flex-basis: 100%;
+  margin: 0 0 4px;
+}
+
+.filter-group button {
+  min-height: 44px;
+  padding: 6px 12px;
+  color: #12355b;
+  background: #c6d5e4;
+  border: 1px solid #9fb3c8;
+}
+
+.filter-group button[aria-pressed="true"] {
+  color: #ffffff;
+  background: #12355b;
+}
+
+.filter-group button:hover,
+.filter-group button:focus-visible {
+  color: #ffffff;
+  background: #1d4f7a;
+}
+
+.priority-panel {
+  margin-bottom: 18px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(216, 227, 239, 0.96);
+  box-shadow: 0 2px 10px rgba(31, 41, 51, 0.08);
+}
+
+.priority-panel h2 {
+  margin-top: 0;
+}
+
+.priority-cards {
+  display: grid;
+  gap: 8px;
+}
+
+.priority-card {
+  padding: 8px;
+  border-radius: 8px;
+  background: #dce5ef;
+}
+
+.priority-card h3 {
+  margin: 0 0 6px;
+  color: #12355b;
+  font-size: 1.1em;
+}
+
+.priority-card p {
+  margin: 0;
+}
+
+.priority-task-name {
+  font-weight: 700;
+}
+
+.priority-task-details {
+  color: #52606d;
+  font-size: inherit;
+}
+
+.priority-card.most-urgent {
+  border-left: 5px solid #b42318;
+}
+
+.priority-card.least-urgent {
+  border-left: 5px solid #16815b;
+}
+
+label {
+  font-weight: 700;
+}
+
+input,
+select,
+button {
+  min-height: 44px;
+  border-radius: 8px;
+  font: inherit;
+}
+
+input,
+select {
+  width: 100%;
+  border: 1px solid #9fb3c8;
+  padding: 8px 10px;
+  background: #f0f3f7;
+}
+
+button {
+  border: 0;
+  padding: 8px 16px;
+  color: #ffffff;
+  background: #12355b;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  background: #1d4f7a;
+}
+
+h2 {
+  color: #12355b;
+}
+
+.task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 6px;
+  background: #e7edf4;
+  box-shadow: 0 2px 8px rgba(31, 41, 51, 0.08);
+}
+
+.status-group {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.status-board {
+  display: grid;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.status-board section {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 10px;
+  background: #e7edf4;
+}
+
+.status-board section[hidden] {
+  display: none;
+}
+
+.status-board section h2 {
+  margin: 0 0 10px;
+  padding-left: 6px;
+}
+
+.status-group {
+  min-width: 0;
+  align-content: start;
+}
+
+.category-section {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 7px;
+  background: #d2deea;
+}
+
+.category-section h3 {
+  margin: 0;
+  color: #52606d;
+  font-size: 1.1em;
+}
+
+.category-task-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-task-list > li {
+  width: 100%;
+}
+
+.empty-category {
+  margin: 0;
+  color: #52606d;
+  font-size: inherit;
+}
+
+.task.overdue {
+  border-left: 5px solid #b42318;
+}
+
+.task.completed {
+  border-left: 5px solid #16815b;
+  opacity: 0.85;
+}
+
+.task-name {
+  flex: 1 1 120px;
+  font-weight: 700;
+}
+
+.task-due {
+  flex: 1 1 160px;
+  color: #52606d;
+  font-size: inherit;
+}
+
+.task-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.task-actions > button {
+  min-height: 36px;
+  padding: 4px 10px;
+}
+
+.undo-complete-button,
+.edit-due-button,
+.cancel-edit-button {
+  color: #12355b;
+  background: #c6d5e4;
+  border: 1px solid #9fb3c8;
+}
+
+.undo-complete-button:hover,
+.edit-due-button:hover,
+.cancel-edit-button:hover,
+.undo-complete-button:focus-visible,
+.edit-due-button:focus-visible,
+.cancel-edit-button:focus-visible {
+  color: #ffffff;
+  background: #1d4f7a;
+}
+
+.delete-task-button {
+  color: #8e2018;
+  background: #fff0ee;
+  border: 1px solid #d99a94;
+}
+
+.delete-task-button:hover,
+.delete-task-button:focus-visible {
+  color: #ffffff;
+  background: #a52a21;
+}
+
+.due-editor {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #d2deea;
+}
+
+.due-editor[hidden] {
+  display: none;
+}
+
+.due-editor label {
+  grid-column: 1 / -1;
+}
+
+.due-editor input {
+  grid-column: 1;
+  min-height: 38px;
+  padding: 4px 8px;
+}
+
+.due-editor button {
+  min-height: 36px;
+  padding: 4px 8px;
+}
+
+dialog {
+  max-width: 420px;
+  border: 0;
+  border-radius: 14px;
+  padding: 20px;
+  color: #1f2933;
+  box-shadow: 0 12px 40px rgba(31, 41, 51, 0.25);
+}
+
+dialog::backdrop {
+  background: rgba(31, 41, 51, 0.55);
+}
+
+@media (min-width: 600px) {
+  form {
+    grid-template-columns: minmax(180px, 1.4fr) minmax(180px, 1fr) minmax(130px, 0.7fr) auto;
+    align-items: end;
+  }
+
+  form label {
+    margin-bottom: -6px;
+  }
+
+  form label:nth-of-type(1) {
+    grid-column: 1;
+  }
+
+  form label:nth-of-type(2) {
+    grid-column: 2;
+  }
+
+  form label:nth-of-type(3) {
+    grid-column: 3;
+  }
+
+  form input {
+    grid-row: 2;
+  }
+
+  form #homework-name {
+    grid-column: 1;
+  }
+
+  form #homework-due {
+    grid-column: 2;
+  }
+
+  form #homework-category {
+    grid-column: 3;
+  }
+
+  form button {
+    grid-column: 4;
+    grid-row: 2;
+  }
+
+  .status-board {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .priority-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .category-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 760px) {
+  .task-layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .task-filter {
+    position: sticky;
+    top: 16px;
+  }
+
+  .filter-group {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .filter-group button {
+    text-align: left;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-header {
+    flex-wrap: wrap;
+  }
+
+  .title-group {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .bird-reminder {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .achievement-popup {
+    grid-template-columns: 48px 84px minmax(0, 1fr) 32px;
+    gap: 4px;
+    padding: 10px;
+  }
+
+  .achievement-bird {
+    width: 48px;
+    height: 48px;
+  }
+
+  .achievement-thumbs {
+    font-size: 4.5rem;
+  }
 }

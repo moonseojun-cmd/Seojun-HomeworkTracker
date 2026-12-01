@@ -3,16 +3,143 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My App</title>
+  <title>Homework Tracker</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="page-background" aria-hidden="true">
+    <svg viewBox="0 0 600 440" role="presentation">
+      <g transform="rotate(-7 300 220)">
+        <rect x="124" y="58" width="342" height="326" rx="20" fill="#d9e8f4" stroke="#47749a" stroke-width="8"/>
+        <rect x="148" y="78" width="298" height="288" rx="10" fill="#fffdf5" stroke="#47749a" stroke-width="5"/>
+        <path d="M197 82v280" stroke="#e28c8c" stroke-width="5"/>
+        <g stroke="#86b5d5" stroke-width="4">
+          <path d="M211 132h207"/>
+          <path d="M211 174h207"/>
+          <path d="M211 216h207"/>
+          <path d="M211 258h207"/>
+          <path d="M211 300h207"/>
+          <path d="M211 342h207"/>
+        </g>
+        <g fill="#47749a">
+          <circle cx="158" cy="112" r="7"/>
+          <circle cx="158" cy="166" r="7"/>
+          <circle cx="158" cy="220" r="7"/>
+          <circle cx="158" cy="274" r="7"/>
+          <circle cx="158" cy="328" r="7"/>
+        </g>
+      </g>
+      <g transform="rotate(32 472 227)">
+        <rect x="456" y="104" width="30" height="236" rx="8" fill="#f3b61f" stroke="#8c6710" stroke-width="5"/>
+        <path d="M456 104q15-30 30 0z" fill="#e9b38b" stroke="#8c6710" stroke-width="5"/>
+        <path d="M468 82l4-9 4 9z" fill="#35414b"/>
+        <path d="M456 310h30v30l-15 24-15-24z" fill="#e97d62" stroke="#8c6710" stroke-width="5"/>
+      </g>
+    </svg>
+  </div>
   <main>
-    <h1>My App</h1>
-    <p class="tagline">Built at the Computhink AI Coding Camp.</p>
+    <header class="page-header">
+      <div class="title-group">
+        <h1>Homework Tracker</h1>
+        <div class="bird-reminder" role="note">
+          <svg class="reminder-bird" viewBox="0 0 64 64" aria-hidden="true">
+            <ellipse cx="32" cy="34" rx="22" ry="20" fill="#3c91c9"/>
+            <ellipse cx="30" cy="39" rx="12" ry="10" fill="#b9e5f4"/>
+            <circle cx="25" cy="23" r="10" fill="#3c91c9"/>
+            <circle cx="28" cy="22" r="3" fill="#ffffff"/>
+            <circle cx="29" cy="22" r="1.5" fill="#1f2933"/>
+            <path d="M15 25 6 29l9 4z" fill="#f3b61f"/>
+            <path d="m51 31 10 5-10 4z" fill="#f3b61f"/>
+            <path d="M26 53v5m12-5v5" stroke="#d88918" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <p id="bird-message" aria-live="polite">Don’t forget to complete your tasks!</p>
+          <button id="open-reminder" class="notification-button" type="button" aria-haspopup="dialog">
+            Reminder
+          </button>
+        </div>
+      </div>
+      <p class="points-card">Points <span id="points-total" aria-live="polite">0</span></p>
+    </header>
+    <p class="tagline">Add homework, then keep track of what is due.</p>
 
-    <!-- Your app goes here. Build it one Must at a time with Copilot. -->
+    <form id="homework-form" autocomplete="off">
+      <label for="homework-name">Homework or task</label>
+      <input id="homework-name" name="name" type="text" maxlength="80" required>
+
+      <label for="homework-due">Due date and time</label>
+      <input id="homework-due" name="due" type="datetime-local" required>
+
+      <label for="homework-category">Category</label>
+      <select id="homework-category" name="category" required>
+        <option value="School">School</option>
+        <option value="Tuition">Tuition</option>
+        <option value="Home">Home</option>
+      </select>
+
+      <button type="submit">Add task</button>
+    </form>
+
+    <section class="priority-panel" aria-labelledby="priority-title">
+      <h2 id="priority-title">What should I work on?</h2>
+      <div class="priority-cards">
+        <article class="priority-card most-urgent">
+          <h3>Complete first</h3>
+          <div id="most-urgent-task" aria-live="polite"></div>
+        </article>
+        <article class="priority-card least-urgent">
+          <h3>Least urgent</h3>
+          <div id="least-urgent-task" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="page-navigation" aria-label="Homework pages">
+      <button type="button" data-page-status="upcoming" aria-pressed="true">Upcoming</button>
+      <button type="button" data-page-status="completed" aria-pressed="false">Completed</button>
+      <button type="button" data-page-status="overdue" aria-pressed="false">Overdue</button>
+    </nav>
+
+    <div class="task-layout">
+      <aside class="task-filter" aria-label="Filter homework">
+        <nav class="filter-group" aria-labelledby="category-filter-title">
+          <h2 id="category-filter-title">Categories</h2>
+          <button type="button" data-filter-category="all" aria-pressed="true">All categories</button>
+          <button type="button" data-filter-category="School" aria-pressed="false">School</button>
+          <button type="button" data-filter-category="Tuition" aria-pressed="false">Tuition</button>
+          <button type="button" data-filter-category="Home" aria-pressed="false">Home</button>
+        </nav>
+      </aside>
+
+      <div class="status-board">
+        <section class="status-section" data-status="upcoming" aria-labelledby="upcoming-title">
+          <h2 id="upcoming-title">Upcoming</h2>
+          <div id="upcoming-tasks" class="status-group"></div>
+        </section>
+
+        <section class="status-section" data-status="completed" aria-labelledby="completed-title">
+          <h2 id="completed-title">Completed</h2>
+          <div id="completed-tasks" class="status-group"></div>
+        </section>
+
+        <section class="status-section" data-status="overdue" aria-labelledby="overdue-title">
+          <h2 id="overdue-title">Overdue</h2>
+          <div id="overdue-tasks" class="status-group"></div>
+        </section>
+      </div>
+    </div>
+
+    <dialog id="reminder-dialog" aria-labelledby="reminder-title">
+      <h2 id="reminder-title">Homework reminder</h2>
+      <p id="reminder-message"></p>
+      <button id="close-reminder" type="button">Got it</button>
+    </dialog>
+
+    <div id="achievement-popup" class="achievement-popup" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <span class="achievement-thumbs" aria-hidden="true">👍</span>
+      <p id="achievement-message"></p>
+      <button id="close-achievement" type="button" aria-label="Close celebration">×</button>
+    </div>
   </main>
 
   <script src="script.js"></script>
