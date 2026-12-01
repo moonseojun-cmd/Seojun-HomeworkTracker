@@ -466,6 +466,7 @@ h2 {
 .task-name {
   flex: 1 1 120px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .task-due {
@@ -538,6 +539,7 @@ h2 {
 
 .due-editor input {
   grid-column: 1;
+  min-width: 0;
   min-height: 38px;
   padding: 4px 8px;
 }
@@ -560,7 +562,11 @@ dialog::backdrop {
   background: rgba(31, 41, 51, 0.55);
 }
 
-@media (min-width: 600px) {
+@media (min-width: 760px) {
+  .task-layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
   form {
     grid-template-columns: minmax(180px, 1.4fr) minmax(180px, 1fr) minmax(130px, 0.7fr) auto;
     align-items: end;
@@ -616,9 +622,13 @@ dialog::backdrop {
   }
 }
 
-@media (min-width: 760px) {
-  .task-layout {
-    grid-template-columns: 200px minmax(0, 1fr);
+@media (max-width: 599px) {
+  .due-editor {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .due-editor input {
+    grid-column: 1 / -1;
   }
 }
 
