@@ -26,9 +26,9 @@ a 13-year-old needs an app that helps them track their homework because they fre
   - Done when: I complte, do not complte or add a task that was most recently added and I see all my homework and tasks categorized into different sections so that it is easier for everyone to see and complete their homework or task on time.
 - Must 3: divide the homwork and task into different sections like tuition, school and home so that you would be able to easier know what homework or task it is under.
   - Done when: I add a task under a certain category  and I see my homework or task categorized under the category i categorized in into.
-- Must 4: Whenever someone complets a task, you will praise and reward them with points which can add up to rewards to keep encouraging people to complete their work on time.
+- Must 4: Whenever someone complets a task, you will praise and reward them with points which can add up to rewards to keep encouraging people to complete their work on time. Award 20 bonus points the first time all tasks in a set are completed and the candy jar fills; save the reward so toggling tasks or refreshing does not award it twice.
 - Must 5: Show a weekly progress graph of tasks completed each day, Monday through Sunday. Save completion dates on this device so the graph remains after a refresh. Older completed tasks without a saved completion date are not included.
-- Must 6: Add a separate task-completion section with a pie chart showing the percentage and counts of completed and unfinished tasks. Update it when tasks are added, completed, marked unfinished, or deleted. Show 0% when there are no tasks and include an encouraging cartoon bird.
+- Must 6: Add a separate task-completion section with a pie chart showing the percentage and counts of completed and unfinished tasks. Update it when tasks are added, completed, marked unfinished, or deleted. Show 0% when there are no tasks, include an encouraging cartoon bird, and fill a candy jar as the completion percentage increases.
 - Must 7: Let a task’s category be changed between School, Tuition, and Home. Save the change on this device and show the task under its new category.
 
 ## Later: do not build

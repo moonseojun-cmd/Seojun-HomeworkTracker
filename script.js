@@ -21,6 +21,8 @@ const completionPercentage = document.querySelector("#completion-percentage");
 const completionSummary = document.querySelector("#completion-summary");
 const completionEncouragement = document.querySelector(".completion-encouragement");
 const completionBirdMessage = document.querySelector("#completion-bird-message");
+const candyJar = document.querySelector("#candy-jar");
+const jarCandies = [...document.querySelectorAll(".jar-candy")];
 const completedTaskCount = document.querySelector("#completed-task-count");
 const unfinishedTaskCount = document.querySelector("#unfinished-task-count");
 const appViewButtons = [...document.querySelectorAll("[data-app-view]")];
@@ -42,6 +44,7 @@ const closeAchievement = document.querySelector("#close-achievement");
 
 const POINTS_PER_TASK = 10;
 const POINTS_PER_MILESTONE = 30;
+const FULL_JAR_BONUS_POINTS = 20;
 const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 const REMINDER_INTERVAL_MS = 5 * 60 * 1000;
 let tasks = loadTasks();
@@ -327,6 +330,14 @@ function renderCompletionProgress() {
     "aria-label",
     `${percentage}% complete: ${completedCount} completed, ${unfinishedCount} unfinished`
   );
+  const visibleCandyCount = Math.ceil(percentage / 10);
+  jarCandies.forEach((candy, index) => {
+    candy.hidden = index >= visibleCandyCount;
+  });
+  candyJar.setAttribute(
+    "aria-label",
+    `Candy jar is ${percentage}% full, matching ${completedCount} of ${tasks.length} tasks completed`
+  );
 }
 
 function renderPriorityTasks() {
@@ -559,9 +570,23 @@ function setTaskCompleted(taskId, completed) {
     task.id === taskId ? { ...task, completed, completedAt } : task
   );
   pointsBalance = Math.max(0, pointsBalance + (completed ? POINTS_PER_TASK : -POINTS_PER_TASK));
+
+  const earnedFullJarBonus = completed &&
+    tasks.length > 0 &&
+    tasks.every((task) => task.completed) &&
+    tasks.some((task) => !task.completionBonusAwarded);
+
+  if (earnedFullJarBonus) {
+    pointsBalance += FULL_JAR_BONUS_POINTS;
+    tasks = tasks.map((task) => ({ ...task, completionBonusAwarded: true }));
+  }
+
   saveTasks();
   savePointsBalance();
   renderTasks();
+  if (earnedFullJarBonus) {
+    completionBirdMessage.textContent = `Candy jar full! You earned ${FULL_JAR_BONUS_POINTS} bonus points!`;
+  }
   celebratePointMilestone(previousPoints, getCompletedPoints());
   checkReminders();
 }
