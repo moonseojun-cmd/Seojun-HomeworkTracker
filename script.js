@@ -1,4 +1,5 @@
 const STORAGE_KEY = "homeworkTrackerTasks";
+const POINTS_BALANCE_STORAGE_KEY = "homeworkTrackerPointsBalance";
 const CELEBRATED_MILESTONE_KEY = "homeworkTrackerCelebratedMilestone";
 const REMINDER_STATE_STORAGE_KEY = "homeworkTrackerReminderState";
 const LEGACY_OVERDUE_REMINDER_STORAGE_KEY = "homeworkTrackerLastOverdueReminderAt";
@@ -8,12 +9,30 @@ const nameInput = document.querySelector("#homework-name");
 const dueInput = document.querySelector("#homework-due");
 const categoryInput = document.querySelector("#homework-category");
 const pointsTotal = document.querySelector("#points-total");
+const refreshPointsButton = document.querySelector("#refresh-points");
+const resetPointsButton = document.querySelector("#reset-points");
 const mostUrgentTask = document.querySelector("#most-urgent-task");
 const leastUrgentTask = document.querySelector("#least-urgent-task");
+const weeklyProgressPeriod = document.querySelector("#weekly-progress-period");
+const weeklyProgressChart = document.querySelector("#weekly-progress-chart");
+const weeklyProgressSummary = document.querySelector("#weekly-progress-summary");
+const completionPie = document.querySelector("#completion-pie");
+const completionPercentage = document.querySelector("#completion-percentage");
+const completionSummary = document.querySelector("#completion-summary");
+const completionEncouragement = document.querySelector(".completion-encouragement");
+const completionBirdMessage = document.querySelector("#completion-bird-message");
+const completedTaskCount = document.querySelector("#completed-task-count");
+const unfinishedTaskCount = document.querySelector("#unfinished-task-count");
+const appViewButtons = [...document.querySelectorAll("[data-app-view]")];
+const appViews = [...document.querySelectorAll(".app-view")];
 const statusSections = [...document.querySelectorAll(".status-section")];
 const reminderDialog = document.querySelector("#reminder-dialog");
 const reminderMessage = document.querySelector("#reminder-message");
 const closeReminder = document.querySelector("#close-reminder");
+const deleteTaskDialog = document.querySelector("#delete-task-dialog");
+const deleteTaskMessage = document.querySelector("#delete-task-message");
+const cancelDeleteTask = document.querySelector("#cancel-delete-task");
+const confirmDeleteTask = document.querySelector("#confirm-delete-task");
 const openReminder = document.querySelector("#open-reminder");
 const birdReminder = document.querySelector(".bird-reminder");
 const birdMessage = document.querySelector("#bird-message");
@@ -23,22 +42,31 @@ const closeAchievement = document.querySelector("#close-achievement");
 
 const POINTS_PER_TASK = 10;
 const POINTS_PER_MILESTONE = 30;
-const HOURLY_REMINDER_MS = 60 * 60 * 1000;
-const OVERDUE_REMINDER_INTERVAL_MS = 30 * 60 * 1000;
+const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
+const REMINDER_INTERVAL_MS = 5 * 60 * 1000;
 let tasks = loadTasks();
+let pointsBalance = loadPointsBalance();
 let selectedCategory = "all";
 let selectedStatus = "upcoming";
 let celebratedMilestone = loadCelebratedMilestone();
 let soundHasBeenEnabled = false;
+let reminderAudioContext;
 let reminderState = loadReminderState();
 let celebrationTimeout;
 let achievementTimeout;
+let pendingDeleteTaskId = null;
 
 const popupBird = birdReminder.querySelector(".reminder-bird").cloneNode(true);
 popupBird.classList.remove("reminder-bird");
 popupBird.classList.add("achievement-bird");
 popupBird.setAttribute("aria-hidden", "true");
 achievementPopup.prepend(popupBird);
+
+const completionBird = birdReminder.querySelector(".reminder-bird").cloneNode(true);
+completionBird.classList.remove("reminder-bird");
+completionBird.classList.add("completion-bird");
+completionBird.setAttribute("aria-hidden", "true");
+completionEncouragement.prepend(completionBird);
 
 function loadTasks() {
   try {
@@ -49,7 +77,12 @@ function loadTasks() {
           category: ["School", "Tuition", "Home"].includes(task.category)
             ? task.category
             : "School",
-          completed: Boolean(task.completed)
+          completed: Boolean(task.completed),
+          completedAt: task.completed &&
+            typeof task.completedAt === "string" &&
+            Number.isFinite(Date.parse(task.completedAt))
+            ? task.completedAt
+            : null
         }))
       : [];
   } catch (error) {
@@ -89,7 +122,10 @@ function loadReminderState() {
       const state = JSON.parse(savedState);
       const lastAt = Number(state.lastAt);
       if (Number.isFinite(lastAt) && lastAt > 0 && lastAt <= Date.now()) {
-        return { lastAt, wasOverdue: Boolean(state.wasOverdue) };
+        const taskId = state.taskId === null || state.taskId === undefined
+          ? null
+          : String(state.taskId);
+        return { lastAt, taskId };
       }
     } catch (error) {
       // Use the previous overdue-reminder timestamp if the new state is invalid.
@@ -98,14 +134,30 @@ function loadReminderState() {
 
   const legacyTime = Number(localStorage.getItem(LEGACY_OVERDUE_REMINDER_STORAGE_KEY));
   if (Number.isFinite(legacyTime) && legacyTime > 0 && legacyTime <= Date.now()) {
-    return { lastAt: legacyTime, wasOverdue: true };
+    return { lastAt: legacyTime, taskId: null };
   }
 
-  return { lastAt: 0, wasOverdue: false };
+  return { lastAt: 0, taskId: null };
 }
 
 function getCompletedPoints() {
   return tasks.filter((task) => task.completed).length * POINTS_PER_TASK;
+}
+
+function loadPointsBalance() {
+  const savedBalance = localStorage.getItem(POINTS_BALANCE_STORAGE_KEY);
+  if (savedBalance !== null) {
+    const balance = Number(savedBalance);
+    if (Number.isInteger(balance) && balance >= 0) return balance;
+  }
+
+  const initialBalance = getCompletedPoints();
+  localStorage.setItem(POINTS_BALANCE_STORAGE_KEY, String(initialBalance));
+  return initialBalance;
+}
+
+function savePointsBalance() {
+  localStorage.setItem(POINTS_BALANCE_STORAGE_KEY, String(pointsBalance));
 }
 
 function formatDueDate(due) {
@@ -124,9 +176,11 @@ function toDateTimeLocalValue(due) {
 }
 
 function renderTasks() {
-  const completedCount = tasks.filter((task) => task.completed).length;
-  pointsTotal.textContent = completedCount * POINTS_PER_TASK;
+  pointsTotal.textContent = pointsBalance;
+  resetPointsButton.disabled = pointsBalance === 0;
   renderPriorityTasks();
+  renderWeeklyProgress();
+  renderCompletionProgress();
 
   const now = Date.now();
   const groups = {
@@ -157,6 +211,122 @@ function renderTasks() {
 
   updateFilterButtons("data-filter-category", selectedCategory);
   updateFilterButtons("data-page-status", selectedStatus);
+}
+
+function showAppView(viewName) {
+  const activeViewId = `${viewName}-view`;
+  appViews.forEach((view) => {
+    view.hidden = view.id !== activeViewId;
+  });
+  appViewButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.appView === viewName));
+  });
+}
+
+function getLocalDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function renderWeeklyProgress() {
+  const today = new Date();
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + index);
+    return date;
+  });
+  const counts = new Map(days.map((date) => [getLocalDateKey(date), 0]));
+
+  tasks.forEach((task) => {
+    if (!task.completed || !task.completedAt) return;
+    const completedAt = new Date(task.completedAt);
+    if (Number.isNaN(completedAt.getTime())) return;
+
+    const dayKey = getLocalDateKey(completedAt);
+    if (counts.has(dayKey)) counts.set(dayKey, counts.get(dayKey) + 1);
+  });
+
+  const totalCompleted = [...counts.values()].reduce((total, count) => total + count, 0);
+  const maxCount = Math.max(1, ...counts.values());
+  const weekdayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const shortWeekdayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const formatRangeDate = (date, includeYear = false) => date.toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+    ...(includeYear ? { year: "numeric" } : {})
+  });
+
+  weeklyProgressPeriod.textContent =
+    `${formatRangeDate(days[0])} – ${formatRangeDate(days[6], true)}`;
+  weeklyProgressChart.setAttribute(
+    "aria-label",
+    `Tasks completed this week: ${weekdayNames.map((day, index) =>
+      `${day}: ${counts.get(getLocalDateKey(days[index]))}`
+    ).join(", ")}`
+  );
+  weeklyProgressChart.replaceChildren();
+
+  days.forEach((date, index) => {
+    const count = counts.get(getLocalDateKey(date));
+    const day = document.createElement("div");
+    day.className = "weekly-progress-day";
+    day.setAttribute("aria-hidden", "true");
+
+    const countLabel = document.createElement("span");
+    countLabel.className = "weekly-progress-count";
+    countLabel.textContent = count;
+
+    const track = document.createElement("div");
+    track.className = "weekly-progress-bar-track";
+
+    const bar = document.createElement("span");
+    bar.className = "weekly-progress-bar";
+    bar.style.height = `${(count / maxCount) * 100}%`;
+    track.append(bar);
+
+    const dayLabel = document.createElement("span");
+    dayLabel.className = "weekly-progress-day-label";
+    dayLabel.textContent = shortWeekdayNames[index];
+
+    day.append(countLabel, track, dayLabel);
+    weeklyProgressChart.append(day);
+  });
+
+  weeklyProgressSummary.textContent = totalCompleted === 1
+    ? "1 task completed this week."
+    : `${totalCompleted} tasks completed this week.`;
+}
+
+function renderCompletionProgress() {
+  const completedCount = tasks.filter((task) => task.completed).length;
+  const unfinishedCount = tasks.length - completedCount;
+  const percentage = tasks.length === 0
+    ? 0
+    : Math.round((completedCount / tasks.length) * 100);
+
+  completionPercentage.textContent = `${percentage}%`;
+  completionSummary.textContent = tasks.length === 0
+    ? "No tasks yet. Add a task to start tracking your progress."
+    : `${completedCount} of ${tasks.length} tasks completed.`;
+  completionBirdMessage.textContent = tasks.length === 0
+    ? "Let’s add a task and get started!"
+    : percentage === 100
+      ? "Amazing! Every task is complete!"
+      : percentage >= 50
+        ? "Great progress! Keep going!"
+        : "You’ve got this! Pick a task and get started!";
+  completedTaskCount.textContent = completedCount;
+  unfinishedTaskCount.textContent = unfinishedCount;
+  completionPie.style.setProperty("--completion-angle", `${percentage * 3.6}deg`);
+  completionPie.setAttribute(
+    "aria-label",
+    `${percentage}% complete: ${completedCount} completed, ${unfinishedCount} unfinished`
+  );
 }
 
 function renderPriorityTasks() {
@@ -264,6 +434,59 @@ function createTaskElement(task, status) {
     setTaskCompleted(task.id, !task.completed);
   });
 
+  const categoryButton = document.createElement("button");
+  categoryButton.type = "button";
+  categoryButton.className = "edit-category-button";
+  categoryButton.textContent = "Change category";
+
+  const categoryEditorId = `category-editor-${task.id}`;
+  categoryButton.setAttribute("aria-controls", categoryEditorId);
+  categoryButton.setAttribute("aria-expanded", "false");
+
+  const categoryEditor = document.createElement("div");
+  categoryEditor.id = categoryEditorId;
+  categoryEditor.className = "category-editor";
+  categoryEditor.hidden = true;
+
+  const categoryInputId = `category-input-${task.id}`;
+  const categoryLabel = document.createElement("label");
+  categoryLabel.htmlFor = categoryInputId;
+  categoryLabel.textContent = "New category";
+
+  const categorySelect = document.createElement("select");
+  categorySelect.id = categoryInputId;
+  ["School", "Tuition", "Home"].forEach((category) => {
+    const option = document.createElement("option");
+    option.value = category;
+    option.textContent = category;
+    categorySelect.append(option);
+  });
+  categorySelect.value = task.category;
+
+  const saveCategoryButton = document.createElement("button");
+  saveCategoryButton.type = "button";
+  saveCategoryButton.textContent = "Save category";
+  saveCategoryButton.addEventListener("click", () => {
+    updateTaskCategory(task.id, categorySelect.value);
+  });
+
+  const cancelCategoryButton = document.createElement("button");
+  cancelCategoryButton.type = "button";
+  cancelCategoryButton.className = "cancel-edit-button";
+  cancelCategoryButton.textContent = "Cancel";
+  cancelCategoryButton.addEventListener("click", () => {
+    categoryEditor.hidden = true;
+    categoryButton.setAttribute("aria-expanded", "false");
+  });
+
+  categoryButton.addEventListener("click", () => {
+    categoryEditor.hidden = !categoryEditor.hidden;
+    categoryButton.setAttribute("aria-expanded", String(!categoryEditor.hidden));
+    if (!categoryEditor.hidden) categorySelect.focus();
+  });
+
+  categoryEditor.append(categoryLabel, categorySelect, saveCategoryButton, cancelCategoryButton);
+
   const editButton = document.createElement("button");
   editButton.type = "button";
   editButton.className = "edit-due-button";
@@ -322,19 +545,22 @@ function createTaskElement(task, status) {
   deleteButton.type = "button";
   deleteButton.className = "delete-task-button";
   deleteButton.textContent = "Delete";
-  deleteButton.addEventListener("click", () => deleteTask(task.id));
+  deleteButton.addEventListener("click", () => requestTaskDeletion(task.id));
 
-  actions.append(completionButton, editButton, deleteButton, dueEditor);
+  actions.append(completionButton, categoryButton, editButton, deleteButton, categoryEditor, dueEditor);
   item.append(name, due, actions);
   return item;
 }
 
 function setTaskCompleted(taskId, completed) {
   const previousPoints = getCompletedPoints();
+  const completedAt = completed ? new Date().toISOString() : null;
   tasks = tasks.map((task) =>
-    task.id === taskId ? { ...task, completed } : task
+    task.id === taskId ? { ...task, completed, completedAt } : task
   );
+  pointsBalance = Math.max(0, pointsBalance + (completed ? POINTS_PER_TASK : -POINTS_PER_TASK));
   saveTasks();
+  savePointsBalance();
   renderTasks();
   celebratePointMilestone(previousPoints, getCompletedPoints());
   checkReminders();
@@ -383,9 +609,19 @@ function updateTaskDue(taskId, due) {
   checkReminders();
 }
 
+function updateTaskCategory(taskId, category) {
+  if (!["School", "Tuition", "Home"].includes(category)) return;
+
+  tasks = tasks.map((task) =>
+    task.id === taskId ? { ...task, category } : task
+  );
+  saveTasks();
+  renderTasks();
+}
+
 function deleteTask(taskId) {
   const task = tasks.find((item) => item.id === taskId);
-  if (!task || !window.confirm(`Delete "${task.name}"? This cannot be undone.`)) return;
+  if (!task) return;
 
   tasks = tasks.filter((item) => item.id !== taskId);
   saveTasks();
@@ -393,13 +629,19 @@ function deleteTask(taskId) {
   checkReminders();
 }
 
+function requestTaskDeletion(taskId) {
+  const task = tasks.find((item) => item.id === taskId);
+  if (!task) return;
+
+  pendingDeleteTaskId = taskId;
+  deleteTaskMessage.textContent = `Delete "${task.name}"? This cannot be undone.`;
+  deleteTaskDialog.showModal();
+}
+
 function playReminderSound() {
-  if (!soundHasBeenEnabled) return;
+  if (!soundHasBeenEnabled || !reminderAudioContext) return;
 
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) return;
-
-  const context = new AudioContext();
+  const context = reminderAudioContext;
   const oscillator = context.createOscillator();
   const gain = context.createGain();
 
@@ -415,8 +657,25 @@ function playReminderSound() {
 }
 
 function enableReminderSound() {
-  soundHasBeenEnabled = true;
+  allowReminderSound();
   playReminderSound();
+}
+
+function allowReminderSound() {
+  soundHasBeenEnabled = true;
+
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+
+  if (!reminderAudioContext || reminderAudioContext.state === "closed") {
+    reminderAudioContext = new AudioContext();
+  }
+
+  if (reminderAudioContext.state === "suspended") {
+    reminderAudioContext.resume().catch((error) => {
+      console.error("Reminder sound could not be enabled.", error);
+    });
+  }
 }
 
 function playAchievementSound() {
@@ -448,17 +707,12 @@ function checkReminders() {
   if (!urgentTask) return;
 
   const now = Date.now();
-  const isOverdue = new Date(urgentTask.due).getTime() < now;
-  if (!isOverdue && reminderState.lastAt === 0) {
-    saveReminderState(now, false);
-    return;
-  }
-
-  const reminderInterval = isOverdue
-    ? OVERDUE_REMINDER_INTERVAL_MS
-    : HOURLY_REMINDER_MS;
-  const justBecameOverdue = isOverdue && !reminderState.wasOverdue;
-  if (!justBecameOverdue && now - reminderState.lastAt < reminderInterval) return;
+  const dueAt = new Date(urgentTask.due).getTime();
+  if (!Number.isFinite(dueAt) || dueAt - now > REMINDER_WINDOW_MS) return;
+  if (
+    String(reminderState.taskId) === String(urgentTask.id) &&
+    now - reminderState.lastAt < REMINDER_INTERVAL_MS
+  ) return;
 
   showTaskReminder(urgentTask, true);
 }
@@ -477,11 +731,11 @@ function showTaskReminder(task = getUnfinishedTasks()[0], playSound = false) {
   }
 
   if (playSound) playReminderSound();
-  saveReminderState(now, isOverdue);
+  saveReminderState(now, task.id);
 }
 
-function saveReminderState(lastAt, wasOverdue) {
-  reminderState = { lastAt, wasOverdue };
+function saveReminderState(lastAt, taskId) {
+  reminderState = { lastAt, taskId: String(taskId) };
   localStorage.setItem(REMINDER_STATE_STORAGE_KEY, JSON.stringify(reminderState));
 }
 
@@ -511,6 +765,41 @@ closeReminder.addEventListener("click", () => {
   reminderDialog.close();
 });
 
+cancelDeleteTask.addEventListener("click", () => {
+  pendingDeleteTaskId = null;
+  deleteTaskDialog.close();
+});
+
+confirmDeleteTask.addEventListener("click", () => {
+  const taskId = pendingDeleteTaskId;
+  if (taskId === null) return;
+
+  pendingDeleteTaskId = null;
+  deleteTaskDialog.close();
+  deleteTask(taskId);
+});
+
+deleteTaskDialog.addEventListener("close", () => {
+  pendingDeleteTaskId = null;
+});
+
+refreshPointsButton.addEventListener("click", () => {
+  pointsBalance = getCompletedPoints();
+  savePointsBalance();
+  renderTasks();
+});
+
+resetPointsButton.addEventListener("click", () => {
+  if (
+    pointsBalance === 0 ||
+    !window.confirm("Reset your points to 0? Your completed tasks will stay completed.")
+  ) return;
+
+  pointsBalance = 0;
+  savePointsBalance();
+  renderTasks();
+});
+
 closeAchievement.addEventListener("click", dismissAchievementPopup);
 
 openReminder.addEventListener("click", () => showTaskReminder());
@@ -529,6 +818,14 @@ document.querySelectorAll("[data-page-status]").forEach((button) => {
   });
 });
 
+appViewButtons.forEach((button) => {
+  button.addEventListener("click", () => showAppView(button.dataset.appView));
+});
+
+document.addEventListener("pointerdown", allowReminderSound, { once: true });
+document.addEventListener("keydown", allowReminderSound, { once: true });
+
+showAppView("tasks");
 renderTasks();
 checkReminders();
 setInterval(() => {

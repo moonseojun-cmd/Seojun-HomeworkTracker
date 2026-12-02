@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Homework Tracker</title>
+  <title>Work Management</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <div class="page-background" aria-hidden="true">
@@ -41,7 +41,7 @@
   <main>
     <header class="page-header">
       <div class="title-group">
-        <h1>Homework Tracker</h1>
+        <h1>Work Management</h1>
         <div class="bird-reminder" role="note">
           <svg class="reminder-bird" viewBox="0 0 64 64" aria-hidden="true">
             <ellipse cx="32" cy="34" rx="22" ry="20" fill="#3c91c9"/>
@@ -59,72 +59,124 @@
           </button>
         </div>
       </div>
-      <p class="points-card">Points <span id="points-total" aria-live="polite">0</span></p>
+      <p class="points-card">
+        Points <span id="points-total" aria-live="polite">0</span>
+        <button id="refresh-points" class="refresh-points-button" type="button" aria-label="Refresh points from completed tasks" title="Refresh points from completed tasks">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="reset-points" class="reset-points-button" type="button" aria-label="Reset points to zero" title="Reset points to zero">
+          Reset
+        </button>
+      </p>
     </header>
     <p class="tagline">Add homework, then keep track of what is due.</p>
 
-    <form id="homework-form" autocomplete="off">
-      <label for="homework-name">Homework or task</label>
-      <input id="homework-name" name="name" type="text" maxlength="80" required>
+    <div class="section-layout">
+      <nav class="section-navigation" aria-label="App sections">
+        <button type="button" data-app-view="tasks" aria-pressed="true">Tasks</button>
+        <button type="button" data-app-view="progress" aria-pressed="false">Weekly progress</button>
+        <button type="button" data-app-view="completion" aria-pressed="false">Task completion</button>
+      </nav>
 
-      <label for="homework-due">Due date and time</label>
-      <input id="homework-due" name="due" type="datetime-local" required>
+      <div class="section-content">
+        <section id="tasks-view" class="app-view" aria-label="Tasks">
+          <form id="homework-form" autocomplete="off">
+            <label for="homework-name">Homework or task</label>
+            <input id="homework-name" name="name" type="text" maxlength="80" required>
 
-      <label for="homework-category">Category</label>
-      <select id="homework-category" name="category" required>
-        <option value="School">School</option>
-        <option value="Tuition">Tuition</option>
-        <option value="Home">Home</option>
-      </select>
+            <label for="homework-due">Due date and time</label>
+            <input id="homework-due" name="due" type="datetime-local" required>
 
-      <button type="submit">Add task</button>
-    </form>
+            <label for="homework-category">Category</label>
+            <select id="homework-category" name="category" required>
+              <option value="School">School</option>
+              <option value="Tuition">Tuition</option>
+              <option value="Home">Home</option>
+            </select>
 
-    <section class="priority-panel" aria-labelledby="priority-title">
-      <h2 id="priority-title">What should I work on?</h2>
-      <div class="priority-cards">
-        <article class="priority-card most-urgent">
-          <h3>Complete first</h3>
-          <div id="most-urgent-task" aria-live="polite"></div>
-        </article>
-        <article class="priority-card least-urgent">
-          <h3>Least urgent</h3>
-          <div id="least-urgent-task" aria-live="polite"></div>
-        </article>
-      </div>
-    </section>
+            <button type="submit">Add task</button>
+          </form>
 
-    <nav class="page-navigation" aria-label="Homework pages">
-      <button type="button" data-page-status="upcoming" aria-pressed="true">Upcoming</button>
-      <button type="button" data-page-status="completed" aria-pressed="false">Completed</button>
-      <button type="button" data-page-status="overdue" aria-pressed="false">Overdue</button>
-    </nav>
+          <section class="priority-panel" aria-labelledby="priority-title">
+            <h2 id="priority-title">What should I work on?</h2>
+            <div class="priority-cards">
+              <article class="priority-card most-urgent">
+                <h3>Complete first</h3>
+                <div id="most-urgent-task" aria-live="polite"></div>
+              </article>
+              <article class="priority-card least-urgent">
+                <h3>Least urgent</h3>
+                <div id="least-urgent-task" aria-live="polite"></div>
+              </article>
+            </div>
+          </section>
 
-    <div class="task-layout">
-      <aside class="task-filter" aria-label="Filter homework">
-        <nav class="filter-group" aria-labelledby="category-filter-title">
-          <h2 id="category-filter-title">Categories</h2>
-          <button type="button" data-filter-category="all" aria-pressed="true">All categories</button>
-          <button type="button" data-filter-category="School" aria-pressed="false">School</button>
-          <button type="button" data-filter-category="Tuition" aria-pressed="false">Tuition</button>
-          <button type="button" data-filter-category="Home" aria-pressed="false">Home</button>
-        </nav>
-      </aside>
+          <nav class="page-navigation" aria-label="Homework pages">
+            <button type="button" data-page-status="upcoming" aria-pressed="true">Upcoming</button>
+            <button type="button" data-page-status="completed" aria-pressed="false">Completed</button>
+            <button type="button" data-page-status="overdue" aria-pressed="false">Overdue</button>
+          </nav>
 
-      <div class="status-board">
-        <section class="status-section" data-status="upcoming" aria-labelledby="upcoming-title">
-          <h2 id="upcoming-title">Upcoming</h2>
-          <div id="upcoming-tasks" class="status-group"></div>
+          <div class="task-layout">
+            <aside class="task-filter" aria-label="Filter homework">
+              <nav class="filter-group" aria-labelledby="category-filter-title">
+                <h2 id="category-filter-title">Categories</h2>
+                <button type="button" data-filter-category="all" aria-pressed="true">All categories</button>
+                <button type="button" data-filter-category="School" aria-pressed="false">School</button>
+                <button type="button" data-filter-category="Tuition" aria-pressed="false">Tuition</button>
+                <button type="button" data-filter-category="Home" aria-pressed="false">Home</button>
+              </nav>
+            </aside>
+
+            <div class="status-board">
+              <section class="status-section" data-status="upcoming" aria-labelledby="upcoming-title">
+                <h2 id="upcoming-title">Upcoming</h2>
+                <div id="upcoming-tasks" class="status-group"></div>
+              </section>
+
+              <section class="status-section" data-status="completed" aria-labelledby="completed-title">
+                <h2 id="completed-title">Completed</h2>
+                <div id="completed-tasks" class="status-group"></div>
+              </section>
+
+              <section class="status-section" data-status="overdue" aria-labelledby="overdue-title">
+                <h2 id="overdue-title">Overdue</h2>
+                <div id="overdue-tasks" class="status-group"></div>
+              </section>
+            </div>
+          </div>
         </section>
 
-        <section class="status-section" data-status="completed" aria-labelledby="completed-title">
-          <h2 id="completed-title">Completed</h2>
-          <div id="completed-tasks" class="status-group"></div>
+        <section id="progress-view" class="app-view weekly-progress-panel" aria-labelledby="weekly-progress-title" hidden>
+          <h2 id="weekly-progress-title">Weekly progress</h2>
+          <p id="weekly-progress-period" class="weekly-progress-period"></p>
+          <div id="weekly-progress-chart" class="weekly-progress-chart" role="img"></div>
+          <p id="weekly-progress-summary" class="weekly-progress-summary"></p>
         </section>
 
-        <section class="status-section" data-status="overdue" aria-labelledby="overdue-title">
-          <h2 id="overdue-title">Overdue</h2>
-          <div id="overdue-tasks" class="status-group"></div>
+        <section id="completion-view" class="app-view completion-panel" aria-labelledby="completion-title" hidden>
+          <h2 id="completion-title">Task completion</h2>
+          <p id="completion-summary" class="completion-summary"></p>
+          <div class="completion-encouragement" role="note">
+            <p id="completion-bird-message" aria-live="polite"></p>
+          </div>
+          <div class="completion-chart-layout">
+            <div id="completion-pie" class="completion-pie" role="img">
+              <span id="completion-percentage" class="completion-percentage" aria-hidden="true">0%</span>
+            </div>
+            <ul class="completion-legend" aria-label="Task completion details">
+              <li>
+                <span class="completion-legend-swatch completed-swatch" aria-hidden="true"></span>
+                Completed: <span id="completed-task-count">0</span>
+              </li>
+              <li>
+                <span class="completion-legend-swatch unfinished-swatch" aria-hidden="true"></span>
+                Unfinished: <span id="unfinished-task-count">0</span>
+              </li>
+            </ul>
+          </div>
         </section>
       </div>
     </div>
@@ -135,6 +187,15 @@
       <button id="close-reminder" type="button">Got it</button>
     </dialog>
 
+    <dialog id="delete-task-dialog" aria-labelledby="delete-task-title">
+      <h2 id="delete-task-title">Delete task?</h2>
+      <p id="delete-task-message"></p>
+      <div class="delete-dialog-actions">
+        <button id="cancel-delete-task" class="cancel-edit-button" type="button">Cancel</button>
+        <button id="confirm-delete-task" class="delete-task-button" type="button">Delete task</button>
+      </div>
+    </dialog>
+
     <div id="achievement-popup" class="achievement-popup" role="status" aria-live="polite" aria-atomic="true" hidden>
       <span class="achievement-thumbs" aria-hidden="true">👍</span>
       <p id="achievement-message"></p>
@@ -142,6 +203,6 @@
     </div>
   </main>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=12"></script>
 </body>
 </html>
